@@ -166,7 +166,7 @@ def scan_project_python_files(project_dir):
     :param pathlib.Path project_dir: Target project directory.
     :return tuple[list[str], list[str], list[str]]: Scanned, excluded and valid file names.
     """
-    scanned_files = sorted(path.name for path in project_dir.glob("*.py"))
+    scanned_files = sorted(path.name for path in project_dir.glob("*.py") if path.is_file())
     excluded_files = [
         file_name for file_name in scanned_files
         if file_name in EXCLUDED_PYTHON_FILES
@@ -206,7 +206,7 @@ def sync_project(args):
     kept_flows = []
     for flow in package_data.get("flows", []):
         flow_name = flow.get("filename")
-        if flow.get("kind") == "Code" and flow_name and not (project_dir / f"{flow_name}.py").exists():
+        if flow.get("kind") == "Code" and flow_name and not (project_dir / f"{flow_name}.py").is_file():
             removed_flows.append(flow_name)
             package_changed = True
             continue
@@ -471,7 +471,8 @@ def deploy(args):
     app_id = preflight_deploy(project_dir)
     # 新增/删除根目录 Python 流程时同步注册；普通代码修改不重复编译全部流程。
     package = json.loads((project_dir / "package.json").read_text(encoding="utf-8"))
-    existing = {path.stem for path in project_dir.glob("*.py") if path.name not in EXCLUDED_PYTHON_FILES}
+    _, _, valid_files = scan_project_python_files(project_dir)
+    existing = {Path(file_name).stem for file_name in valid_files}
     registered = {str(flow.get("filename")) for flow in package.get("flows", []) if flow.get("kind") == "Code"}
     codeflows_synced = bool(existing - registered or registered - existing)
     if codeflows_synced:
@@ -511,10 +512,15 @@ def deploy_git(project_dir, args, result):
     repo_root = Path(git(project_dir, "rev-parse", "--show-toplevel")).resolve()
     if repo_root != project_dir:
         raise RuntimeError(f"影刀项目目录不是 Git 仓库根目录：{repo_root}")
-    # 避免盲目 git add -A 将 .idea、备份目录、临时文件等无关内容提交。
-    # 已跟踪文件全部暂存；新增根目录 .py 自动暂存以支持新 Code flow。
+    # 凭据配置必须是本地文件。已跟踪的文件不会因为加入 .gitignore 而停止跟踪。
+    config_path = ":(icase)config.py"
+    if git(project_dir, "ls-files", "--cached", "--", config_path) or git(
+        project_dir, "ls-files", "--others", "--exclude-standard", "--", config_path
+    ):
+        raise RuntimeError("项目根目录的 config.py 必须由 Git 忽略且未被跟踪，已停止 Git 提交与推送")
+
+    # 已跟踪文件全部暂存；新增根目录 .py 自动暂存以支持新 Code Flow。
     git(project_dir, "add", "--update", "--", ".")
-    # git ls-files --others 只返回未跟踪且未被忽略的文件。
     untracked = [name for name in git(project_dir, "ls-files", "--others", "--exclude-standard", "-z").split("\0") if name]
     new_python = [name for name in untracked
                   if "/" not in name.replace("\\", "/") and name.endswith(".py")]

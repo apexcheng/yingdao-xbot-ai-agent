@@ -33,7 +33,7 @@ Do not pin commands to versioned directories such as `shadowbot-6.x.x`; ShadowBo
 
 **只有用户明确要求运行时才启动应用或任务。** 运行不是只读检查；不能为了查看配置、字段、凭证等就实际执行。运行前按需核实应用和输入参数，再使用 `console task run`；默认同步执行并输出日志，仅在业务明确需要时使用 `--async`。查历史任务和日志见 [专项日志查证](../rpa-practices/references/incident-log-investigation.md)。单项状态及停止命令分别用 `console task status -h` 和 `console task stop -h` 查看帮助。
 
-项目任务触发失败按全局影刀开发规则停止并报告，即使报错为每日额度耗尽。Windows 全局说明中的桌面备用运行只适用于允许桌面回退的任务。
+项目任务触发失败时，按 [项目执行边界](../../SKILL.md#项目分析与执行边界) 停止并报告。
 
 ### Studio operations
 
@@ -73,7 +73,7 @@ Console-only operations can return `not_supported` in Assistant mode. Check `sys
 
 1. 用户说 **“push”** 时，Agent 正常调用 Git 完成 commit 和 push，不运行影刀部署。用户说 **“部署”** 时，在 PowerShell 中只执行一次 `python "$HOME/.agents/skills/shadowbot-development/scripts/deploy_app.py" --project-dir <项目目录> --commit-message "<提交说明>" --update-log "<发布说明>"`。用户明确说 **“push 并部署”** 时，在同一次调用中加 `--require-git-push`。脚本负责必要的 Code Flow 元数据登记，尝试 Git 提交和 push，再根据第 3 项决定是否进入 Studio 重载、保存、同步、发布及线上版本校验。**不编辑 Visual Flow，不自动执行发布后的业务任务**。Agent 不再单独调用 Git、同步、发布和版本查询。
    **部署内容以当前项目工作区的完整代码状态为准。** 用户明确要求部署时，不因存在其他已完成但尚未提交的代码修改而自动 stash、隔离、恢复或拆分部署范围；这些已有修改允许随本次部署一起提交、push、同步和发布。只需避免把明显的临时文件、备份文件等无关新增文件纳入提交。
-2. Code Flow 登记依据项目根目录现有的 `*.py`，排除 `__init__.py` 和 `package.py`，不按 Git 忽略规则过滤。Git 提交包含已有暂存内容、已跟踪文件的改动和未被忽略的新增根目录 `.py`。其它未被忽略的新增文件默认不提交，需在同一次部署命令中通过可重复的 `--add <相对路径>` 明确纳入。`untracked_skipped` 和 `--add` 只描述 Git 部分。`--commit-message` 可指定 Git 提交信息，不传时用发布说明生成。无改动不产生空提交。
+2. Code Flow 登记依据项目根目录现有的 `*.py` 文件，排除 `__init__.py` 和 `package.py`，不按 Git 忽略规则过滤。Git 提交包含已有暂存内容、已跟踪文件的改动和未被忽略的新增根目录 `.py`。项目根目录的 `config.py` 若被跟踪、已暂存或尚未被 Git 忽略，脚本会在暂存前停止 Git 提交与推送。其它未被忽略的新增文件默认不提交，需在同一次部署命令中通过可重复的 `--add <相对路径>` 明确纳入。`untracked_skipped` 和 `--add` 只描述 Git 部分。`--commit-message` 可指定 Git 提交信息，不传时用发布说明生成。无改动不产生空提交。
 3. 单说 **“部署”** 时，缺少 Git、仓库或远程仓库，以及其他 Git 操作失败，都记录 `git_error` 并继续影刀发布。即使发布成功，也须报告 Git 失败的原因及已知的本地提交。**“push 并部署”** 使用 `--require-git-push`。Git 失败时返回 `status=failed` 和非零退出码，报告 Git 错误，停止后续 Studio 同步与影刀发布。已完成的本地提交和 Code Flow 登记会保留。影刀同步、发布或线上版本校验失败时同样返回 `status=failed` 和非零退出码。新版本通过线上 `versionId` 校验后返回 `status=success`。汇报时按 `git_pushed` 和 `git_commit` 说明 Git 结果。若 Git 已推送但影刀发布失败，报告部分完成。
 4. 仅保留 `deploy_app.py` 一个部署脚本。脚本先核对登录账号对应的开发目录、影刀任务状态和已打开应用的保存状态，再变更 Code Flow 或推送 Git。`_Release` 和其它副本不能用来发起部署。到发布阶段，经 `xbot-bash` 重核目标应用及保存状态、从磁盘重载并保存编译，再用 CLI 同步关闭、发布并核对线上版本 ID。
 5. 脚本成功后 Agent **无需再次调用 `console app versions` 重复校验版本**；直接汇报版本和 Git 提交信息。线上 `versionId` 变化不等于已证明业务运行正确；只有用户明确要求实际运行时才再按任务状态与日志验收。

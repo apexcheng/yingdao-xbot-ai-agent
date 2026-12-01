@@ -76,15 +76,15 @@
 
 ## 快速开始
 
-### 安装与更新
+### 用户级安装与更新
 
-在 Windows PowerShell 将这个独立 Git 仓库直接克隆到共享 Skill 目录：
+在 Windows PowerShell 将这个独立 Git 仓库克隆到当前用户的共享 Skill 目录，一次安装供各影刀项目使用：
 
 ```powershell
 git clone https://github.com/apexcheng/yingdao-xbot-ai-agent.git "$HOME/.agents/skills/shadowbot-development"
 ```
 
-更新时在同一个仓库执行 `git pull --ff-only`。Windows DevSpace 和本机 Codex 都从共享目录发现 [shadowbot-development](SKILL.md)。打开任意工作区后，说明影刀应用名称、App ID 或已知项目路径即可。需要修改业务代码时，先定位到有 `package.json` 的真实影刀目录。知识库自己的 [AGENTS.md](AGENTS.md) 用于维护本仓库。
+更新时在同一个仓库执行 `git pull --ff-only`。Windows DevSpace 和本机 Codex 都从共享目录发现 [shadowbot-development](SKILL.md)。各影刀项目无需重复安装或新增项目级 `AGENTS.md` 来加载共享规则。Skill 正文在被选中时加载。请求只提文件名时，可以显式指定 `$shadowbot-development`。定位应用时可提供名称、App ID 或已知项目路径。需要修改业务代码时，先定位到有 `package.json` 的真实影刀目录。知识库自己的 [AGENTS.md](AGENTS.md) 用于维护本仓库。
 
 新应用按 [base 骨架](references/xbot-tools/references/base-project-skeleton.md) 合并缺失的模板文件，已有同名文件按需最小合并。公共开发规则、专题正文和部署脚本都从本 Skill 读取。项目的 PRD、运行交接和业务配置仍随项目维护。
 
