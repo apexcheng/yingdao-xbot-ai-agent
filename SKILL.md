@@ -53,7 +53,7 @@ ShadowBot CLI 只用于影刀自身运行和生命周期操作。除非用户明
 3. 仅对确需使用的市场指令，使用 `from ... import ...` 导入公开方法并调用，**禁止在当前项目复制或重写市场指令源码，也禁止直接修改项目安装的市场指令包（`xbot_extensions`）中的代码、资源与元数据**。这些包是影刀市场指令的安装副本，更新市场指令会覆盖本地修改。功能修正应在当前项目业务代码中处理，或在市场指令源项目修复并发布更新。缺少必要的市场指令或依赖时，仍按知识库公开 API 完成编码；不将本地安装核查作为编码前置条件，不复制或重写指令实现，只在交付时说明安装要求和实际验证限制。安装、更新排查用于处理实际运行错误。调用任何市场指令（`xbot_extensions`）时，在调用点紧邻添加功能和参数含义注释；含义以正式事实页为准，不猜测。
 4. 网页业务默认使用 `xbot.web`；所有 Page 新建、跳转、刷新等加载完成后，先 `page.wait_load_completed(...)`，再统一 `time.sleep(1)`，然后开始业务操作，避免 JS 仍在初始化。需要等待异步业务结果时仍须检查实际状态，不用不断叠加固定等待。
    普通开页直接创建 Page。需要清理时只关闭本流程接管的 Page。专用 Chrome Profile 的全部 Page 均由本流程接管时，清理时保留最后一页，避免 Chrome 退出。异常中断时保留正在操作的 Page，方便排查。枚举条件见 [Browser API](xbot-api-docs/docs/browser.md) 的 `get_all()`。
-   **业务事实数据**优先从网络响应获取；登录状态、当前店铺身份、按钮状态等**页面状态**可直接通过已确认的 DOM / XPath 读取，不套用业务数据的网络优先规则。用户提供用于提取业务事实数据的 XPath 时，先询问是否确认采用 DOM 取数；用于页面状态核验或交互的 XPath 直接使用。详情见 `references/rpa-practices/references/web.md`。
+   **业务事实数据**默认优先从网络响应获取；用户明确指定通过 XPath 提取时，按指定方式执行，不重复确认。仅提供 XPath 作为线索而未指定取数方式时，按任务和已有依据选择；存在无法自主判断且会实质影响结果的分歧时再询问。登录状态、当前店铺身份、按钮状态等**页面状态**可直接通过已确认的 DOM / XPath 读取。详情见 `references/rpa-practices/references/web.md`。
    网页 RPA 开发使用已确认的定位依据，缺少时按需探测，禁止猜测 XPath。按 [网页探测指南](references/web-workflow-extraction/guide.md) 复用证据、处理阻塞并完成静态验收，遵守用户对只读、改动和浏览器使用的限制。
 5. 影刀日志使用 `from xbot.app import logging`；动态内容使用完整 f-string，异常堆栈使用 `traceback.format_exc()`。业务日志默认采用简洁的中文上下文格式，记录业务对象、动作和必要结果；示例见 `references/rpa-practices/references/logging.md`。
    **已配置执行结果通知的 RPA 必须具备运维追溯价值**：多业务对象逐对象说明成功、正常跳过、异常或未执行的真实状态、实际成果与未完成原因；已成功的部分不得因后续失败而被抹除。通知内容和状态口径统一按 `references/rpa-practices/references/dingtalk.md` 执行，不强制原本没有通知需求的项目新增钉钉通知。
@@ -67,7 +67,7 @@ ShadowBot CLI 只用于影刀自身运行和生命周期操作。除非用户明
 
 1. 按风险做最小必要验证；默认不新增测试或运行无关全量检查。高风险写入前提示具体数据风险和可能影响，不默认设计回退方案。
 2. 新增项目根目录 `.py` 文件时，文件名去扩展名后不得与 `package.json` 中已有 flow 的 `name` 重复，例如已有名为 `init` 的 Visual flow 时不能新建 `init.py`；撞名登记后 Studio 打开项目可能报“应用文件已损坏”，排查与修复见 `references/xbot-tools/references/project-diagnostics.md`。
-3. 按 [部署流程](references/xbot-tools/guide.md#应用开发闭环) 单次调用共享部署脚本。单说“部署”时，Git 失败可以继续发布并明确报告原因。明确要求“push 并部署”时加 `--require-git-push`，Git 失败就停止发布。分别报告 Git 与影刀发布结果，不重复手动拆步执行。
+3. 按 [部署流程](references/xbot-tools/guide.md#应用开发闭环) 单次调用共享部署脚本。待推送历史涉及根目录 `config.py` 或无法确定检查范围时停止部署。其他 Git 失败在单说“部署”时可以继续发布并明确报告原因；明确要求“push 并部署”时加 `--require-git-push`，Git 失败就停止发布。分别报告 Git 与影刀发布结果，不重复手动拆步执行。
 4. 用户单独说“push”时，Agent 正常执行 git commit 并 push 到 GitHub / Gitee 远程仓库，不部署影刀。执行前确认有改动需要提交，并使用清晰的 commit 信息。
 
 ## 安全与汇报
