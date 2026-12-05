@@ -471,6 +471,20 @@ class ConfigPushHistoryError(Exception):
     """Deployment must stop when the push history cannot be safely checked."""
 
 
+def has_git_repository(project_dir):
+    """Skip Git only for a project that genuinely has no repository."""
+    try:
+        git(project_dir, "rev-parse", "--show-toplevel")
+        return True
+    except (RuntimeError, OSError) as error:
+        has_marker = any(os.path.lexists(path / ".git")
+                         for path in (project_dir, *project_dir.parents))
+        if not has_marker and (isinstance(error, FileNotFoundError)
+                               or "not a git repository" in str(error).lower()):
+            return False
+        raise ConfigPushHistoryError(f"Git 仓库检查失败，已停止部署：{error}") from error
+
+
 def check_config_push_history(project_dir):
     try:
         inspect_config_push_history(project_dir)
@@ -514,7 +528,11 @@ def inspect_config_push_history(project_dir):
 def deploy(args):
     project_dir = resolve_project_dir(args.project_dir)
     app_id = preflight_deploy(project_dir)
-    check_config_push_history(project_dir)
+    has_git = has_git_repository(project_dir)
+    if has_git:
+        check_config_push_history(project_dir)
+    elif args.require_git_push:
+        raise RuntimeError("项目没有 Git 仓库，无法执行 push 并部署，已停止影刀发布")
     # 新增/删除根目录 Python 流程时同步注册；普通代码修改不重复编译全部流程。
     package = json.loads((project_dir / "package.json").read_text(encoding="utf-8"))
     _, _, valid_files = scan_project_python_files(project_dir)
@@ -531,23 +549,29 @@ def deploy(args):
             raise RuntimeError(f"Code Flow 同步后注册仍不一致：未注册={sorted(existing - synced_registered)}，残留={sorted(synced_registered - existing)}")
 
     git_result = {"git_commit": None, "git_changed": False, "git_pushed": False,
-                  "git_error": None, "untracked_skipped": []}
-    try:
-        git_result.update(deploy_git(project_dir, args, git_result))
-    except (RuntimeError, OSError) as error:
-        if args.require_git_push:
-            commit = git_result["git_commit"]
-            local_head = f"（本地 Git HEAD {commit}）" if commit else ""
-            raise RuntimeError(f"Git 操作失败{local_head}，已停止影刀发布：{error}") from error
-        git_result["git_error"] = str(error)
+                  "git_skipped": not has_git, "git_error": None, "untracked_skipped": []}
+    if has_git:
+        try:
+            git_result.update(deploy_git(project_dir, args, git_result))
+        except (RuntimeError, OSError) as error:
+            if args.require_git_push:
+                commit = git_result["git_commit"]
+                local_head = f"（本地 Git HEAD {commit}）" if commit else ""
+                raise RuntimeError(f"Git 操作失败{local_head}，已停止影刀发布：{error}") from error
+            git_result["git_error"] = str(error)
 
     try:
         result = publish_app(app_id, args.update_log)
     except Exception as error:
-        git_status = f"Git 已推送（{git_result['git_commit']}）" if git_result["git_pushed"] else f"Git 未推送（{git_result['git_error']}）"
+        if git_result["git_skipped"]:
+            git_status = "项目无 Git 仓库，已跳过 Git"
+        else:
+            git_status = f"Git 已推送（{git_result['git_commit']}）" if git_result["git_pushed"] else f"Git 未推送（{git_result['git_error']}）"
         raise RuntimeError(f"{git_status}，但影刀同步/发布未完成：{error}") from error
     result.update(git_result)
-    if git_result["git_error"] is not None:
+    if git_result["git_skipped"]:
+        result["message"] += "。项目无 Git 仓库，已跳过 Git"
+    elif git_result["git_error"] is not None:
         result["message"] += "。Git 操作失败，详见 git_error"
     result["codeflows_synced"] = codeflows_synced
     return result

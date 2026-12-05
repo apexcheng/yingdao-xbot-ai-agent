@@ -67,7 +67,7 @@ ShadowBot CLI 只用于影刀自身运行和生命周期操作。除非用户明
 
 1. 按风险做最小必要验证；默认不新增测试或运行无关全量检查。高风险写入前提示具体数据风险和可能影响，不默认设计回退方案。
 2. 新增项目根目录 `.py` 文件时，文件名去扩展名后不得与 `package.json` 中已有 flow 的 `name` 重复，例如已有名为 `init` 的 Visual flow 时不能新建 `init.py`；撞名登记后 Studio 打开项目可能报“应用文件已损坏”，排查与修复见 `references/xbot-tools/references/project-diagnostics.md`。
-3. 按 [部署流程](references/xbot-tools/guide.md#应用开发闭环) 单次调用共享部署脚本。待推送历史涉及根目录 `config.py` 或无法确定检查范围时停止部署。其他 Git 失败在单说“部署”时可以继续发布并明确报告原因；明确要求“push 并部署”时加 `--require-git-push`，Git 失败就停止发布。分别报告 Git 与影刀发布结果，不重复手动拆步执行。
+3. 按 [部署流程](references/xbot-tools/guide.md#应用开发闭环) 单次调用共享部署脚本。无 Git 仓库的项目直接跳过 Git、继续发布，不要求创建仓库；已有仓库的待推送历史涉及根目录 `config.py` 或无法确定检查范围时停止部署。其他 Git 失败在单说“部署”时可以继续发布并明确报告原因；明确要求“push 并部署”时加 `--require-git-push`，无仓库或 Git 失败就停止发布。分别报告 Git 与影刀发布结果，不重复手动拆步执行。
 4. 用户单独说“push”时，Agent 正常执行 git commit 并 push 到 GitHub / Gitee 远程仓库，不部署影刀。执行前确认有改动需要提交，并使用清晰的 commit 信息。
 
 ## 安全与汇报
