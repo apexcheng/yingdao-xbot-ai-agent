@@ -31,7 +31,9 @@ Do not pin commands to versioned directories such as `shadowbot-6.x.x`; ShadowBo
 
 ### Run and inspect tasks
 
-**只有用户明确要求运行时才启动应用或任务。** 运行不是只读检查；不能为了查看配置、字段、凭证等就实际执行。运行前按需核实应用和输入参数，再使用 `console task run`；默认同步执行并输出日志，仅在业务明确需要时使用 `--async`。查历史任务和日志见 [专项日志查证](../rpa-practices/references/incident-log-investigation.md)。单项状态及停止命令分别用 `console task status -h` 和 `console task stop -h` 查看帮助。
+**本次请求或仍有效、适用于本次任务的长期授权允许时，才启动应用或任务。** 修复后必须实跑才能验收的，先核对目标运行机、应用及适用版本、输入、运行状态和重复执行风险。确认机器空闲且可以安全重跑，就直接触发并核对实际业务结果，不等定时，不把受理或进程结束当作验收通过。机器正在处理冲突任务时不并跑、不擅自中止；若有重复打款、重复写入等实质风险，先查证并按风险边界处理。运行不是只读检查；仅查日志、配置、字段、凭证，或用户明确要求暂不运行时，不启动任务。
+
+使用 `console task run`；默认同步执行并输出日志，仅在业务明确需要时使用 `--async`。查历史任务和日志见 [专项日志查证](../rpa-practices/references/incident-log-investigation.md)。单项状态及停止命令分别用 `console task status -h` 和 `console task stop -h` 查看帮助。
 
 项目任务触发失败时，按 [项目执行边界](../../SKILL.md#项目分析与执行边界) 停止并报告。
 
