@@ -2,7 +2,7 @@
 
 Operate ShadowBot/Yingdao Studio editor (xbot-bash) and CLI, inspect apps or flows, develop and publish xbot Code apps, synchronize flows, and diagnose project metadata and Sigstore problems. Read only the task-relevant section; execution, publication, and repair require the user's explicit intent.
 
-本专题汇总影刀工具与项目级操作，**不是普通代码开发任务的默认执行清单**。默认仅编写代码和静态检查；仅在用户明确要求查询影刀状态、运行、部署或操作 Studio 等具体事项时，按需进入「CLI 操作」「应用开发闭环」或「项目诊断」。Visual Flow 编辑及市场指令 / 项目 Python 包安装默认交由用户；职责边界以全局影刀开发规则为准。
+本专题汇总影刀工具与项目级操作，**不是普通代码开发任务的默认执行清单**。默认仅编写代码和静态检查；任务目标需要查询影刀状态、运行、部署或操作 Studio 时，按需进入对应章节，涉及写入、发布、启动任务等操作必须有本次或仍有效且适用的长期授权。Visual Flow 编辑及市场指令 / 项目 Python 包安装默认交由用户；职责边界以全局影刀开发规则为准。
 
 新建或补全影刀编码版项目时，按需先阅读 [最小 base 项目骨架与验收说明](references/base-project-skeleton.md)。模板文件仍位于本 Skill 根目录的 `project-template/`，不使用参考文档替代真实项目文件。普通 CLI 账户 / 任务查询无需加载骨架说明。
 
@@ -35,11 +35,11 @@ Do not pin commands to versioned directories such as `shadowbot-6.x.x`; ShadowBo
 
 使用 `console task run`；默认同步执行并输出日志，仅在业务明确需要时使用 `--async`。查历史任务和日志见 [专项日志查证](../rpa-practices/references/incident-log-investigation.md)。单项状态及停止命令分别用 `console task status -h` 和 `console task stop -h` 查看帮助。
 
-项目任务触发失败时，按 [项目执行边界](../../SKILL.md#项目分析与执行边界) 停止并报告。
+项目任务触发失败时，按 [项目执行边界](../../SKILL.md#项目分析与执行边界) 停止触发、核实状态及原因并继续未受阻的工作。
 
 ### Studio operations
 
-仅用户明确要求操作 Studio，或已明确授权部署且发布流程需要时才使用以下命令；不得为验证代码自行打开 Studio。这里的 Code Flow 登记不等于编辑 Visual Flow。
+仅当前请求或仍有效的授权允许操作 Studio，或已授权部署且发布流程需要时才使用以下命令；不得为普通静态验证自行打开 Studio。这里的 Code Flow 登记不等于编辑 Visual Flow。
 
 ShadowBot 6.3.22 已验证：`studio create` **新建**应用后同步关闭，且不返回 App ID；`studio open` **不带 `--app-id`** 时新建应用并保持 Studio 打开。要打开**已有应用**，在当前 PowerShell 进程设置 `SWITCH_STUDIO_MCP_CLI_SUPPORT=1`，通过 `studio open -h` 确认支持 `--app-id` 后执行 `studio open --app-id <uuid>`。不同版本先以当前 CLI 帮助为准，不要把不带 ID 的 `studio open` 误用为打开已有项目。
 
@@ -69,7 +69,7 @@ Console-only operations can return `not_supported` in Assistant mode. Check `sys
 
 ## 应用开发闭环
 
-**仅用户明确要求部署时执行本节发布流程。**普通开发任务写完代码、完成静态检查即交付，不因项目尚未发布而自行启动 Studio、登记 Flow、同步或运行任务。按需读取全局影刀开发规则与相关正式知识；CLI 操作按上方章节及本机帮助执行。新建应用及模板合并步骤见 [最小 base 项目骨架](references/base-project-skeleton.md)。
+**仅本次请求或仍有效且适用于本次任务的长期授权允许部署时执行本节发布流程。**普通开发任务未获部署授权时，完成代码与必要验证即交付，不自行启动 Studio、登记 Flow、同步或发布。按需读取全局影刀开发规则与相关正式知识；CLI 操作按上方章节及本机帮助执行。新建应用及模板合并步骤见 [最小 base 项目骨架](references/base-project-skeleton.md)。
 
 市场指令或依赖未安装时的编码与交付边界，遵守全局影刀开发规则中“xbot 与知识库”的规则；不将安装排查提前为编码前置步骤。
 
@@ -78,7 +78,7 @@ Console-only operations can return `not_supported` in Assistant mode. Check `sys
 2. Code Flow 登记依据项目根目录现有的 `*.py` 文件，排除 `__init__.py` 和 `package.py`，不按 Git 忽略规则过滤。Git 提交包含已有暂存内容、已跟踪文件的改动和未被忽略的新增根目录 `.py`。项目根目录的 `config.py` 若被跟踪、已暂存或尚未被 Git 忽略，脚本会在暂存前停止 Git 提交与推送。其它未被忽略的新增文件默认不提交，需在同一次部署命令中通过可重复的 `--add <相对路径>` 明确纳入。`untracked_skipped` 和 `--add` 只描述 Git 部分。`--commit-message` 可指定 Git 提交信息，不传时用发布说明生成。无改动不产生空提交。
 3. 无 Git 仓库的项目，单说 **“部署”** 时跳过全部 Git 步骤（`git_skipped=true`），正常登记 Code Flow、同步和发布；不为发布而初始化仓库。已有 Git 仓库的项目，脚本在变更 Code Flow 前及推送前，按 Git 配置试算推送目标并检查待推送历史。涉及根目录 `config.py` 时报告提交 ID 并停止部署，由用户决定处理方式；无法确定推送目标或检查范围时也停止部署。新分支保守检查完整分支历史。检查需要 Git、可访问的远程仓库和可确定的推送目标。历史检查通过后的其他 Git 操作失败，单说 **“部署”** 时记录 `git_error` 并继续影刀发布，即使发布成功也须报告 Git 失败原因及已知的本地提交。**“push 并部署”** 使用 `--require-git-push`，无仓库或 Git 失败就停止后续 Studio 同步与影刀发布。已完成的本地提交和 Code Flow 登记会保留。影刀同步、发布或线上版本校验失败时同样返回 `status=failed` 和非零退出码。新版本通过线上 `versionId` 校验后返回 `status=success`。汇报时按 `git_skipped`、`git_pushed` 和 `git_commit` 说明 Git 结果。若 Git 已推送但影刀发布失败，报告部分完成。
 4. 仅保留 `deploy_app.py` 一个部署脚本。脚本先核对登录账号对应的开发目录、影刀任务状态和已打开应用的保存状态，再变更 Code Flow 或推送 Git。`_Release` 和其它副本不能用来发起部署。到发布阶段，经 `xbot-bash` 重核目标应用及保存状态、从磁盘重载并保存编译，再用 CLI 同步关闭、发布并核对线上版本 ID。
-5. 脚本成功后 Agent **无需再次调用 `console app versions` 重复校验版本**；直接汇报版本和 Git 提交信息。线上 `versionId` 变化不等于已证明业务运行正确；只有用户明确要求实际运行时才再按任务状态与日志验收。
+5. 脚本成功后 Agent **无需再次调用 `console app versions` 重复校验版本**；记录版本和 Git 提交信息。线上 `versionId` 变化不等于业务运行正确；已获运行授权且需要实跑验收时，按「Run and inspect tasks」确认安全条件后立即实跑并核对业务结果，不要求用户再次授权同一次已获授权的运行。未获运行授权时明确实际验收限制。
 6. 未经发布运行验证，不得假定 Code flow 可以直接作为应用的 `startup`；历史实验和验证边界见 [应用生命周期特殊案例](references/app-lifecycle-cases.md)。整应用复制的已知限制也在该参考文档中。
 
 ## 项目诊断
