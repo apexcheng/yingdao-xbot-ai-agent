@@ -867,6 +867,8 @@ web.set_user_environment(
 | `specifield_userdata` | `bool` | 是否指定用户数据目录 |
 | `user_data_dir` | `str` / `None` | `specifield_userdata=True` 时使用的用户数据目录 |
 
+**Code 120（2026-12-08 真实影刀运行异常）：** 多个 Chrome 用户环境或插件同时启动时，未指定用户环境的 `web.create(mode="chrome", ...)` 也可能直接抛出 `xbot.errors.UIAError`，提示使用“激活浏览器用户/环境”指令指定目标用户环境。不能仅在 `get_all()` 或关闭页面前切换；按上面的调用形态，在首次创建或获取 Page 前指定已确认的目标 Profile。不要为了消除歧义关闭其他 Profile 或插件。当前证据确认了未指定时的失败，指定后的实机结果需以实际运行验收为准。
+
 ---
 
 ## 26. 排错速查

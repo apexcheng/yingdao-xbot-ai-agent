@@ -52,7 +52,8 @@ ShadowBot CLI 只用于影刀自身运行和生命周期操作。除非用户明
 2. 用 [知识导航](llms.txt) 或 [QMD](README.md#查找知识与使用工具) 定位正文。QMD 须从共享 Skill 根目录执行，或将 MCP 工作目录设为该目录。搜索摘要不能替代正式正文。
 3. 仅对确需使用的市场指令，使用 `from ... import ...` 导入公开方法并调用，**禁止在当前项目复制或重写市场指令源码，也禁止直接修改项目安装的市场指令包（`xbot_extensions`）中的代码、资源与元数据**。这些包是影刀市场指令的安装副本，更新市场指令会覆盖本地修改。功能修正应在当前项目业务代码中处理，或在市场指令源项目修复并发布更新。缺少必要的市场指令或依赖时，仍按知识库公开 API 完成编码；不将本地安装核查作为编码前置条件，不复制或重写指令实现，只在交付时说明安装要求和实际验证限制。安装、更新排查用于处理实际运行错误。调用任何市场指令（`xbot_extensions`）时，在调用点紧邻添加功能和参数含义注释；含义以正式事实页为准，不猜测。
 4. 网页业务默认使用 `xbot.web`；所有 Page 新建、跳转、刷新等加载完成后，先 `page.wait_load_completed(...)`，再统一 `time.sleep(1)`，然后开始业务操作，避免 JS 仍在初始化。需要等待异步业务结果时仍须检查实际状态，不用不断叠加固定等待。
-   普通开页直接创建 Page。需要清理时只关闭本流程接管的 Page。专用 Chrome Profile 的全部 Page 均由本流程接管时，清理时保留最后一页，避免 Chrome 退出。异常中断时保留正在操作的 Page，方便排查。枚举条件见 [Browser API](xbot-api-docs/docs/browser.md) 的 `get_all()`。
+   **多 Chrome Profile 环境（强制）：** 所有网页 RPA 必须在首次获取或创建 Page 前调用 `web.set_user_environment()` 显式指定目标 Profile，不得依赖默认用户环境；切换目标 Profile 时重新指定。目标 Profile 不明确时先核实实际运行环境，不猜测、不关闭其他浏览器或插件来规避冲突。参数与 Code 120 故障见 [Browser API](xbot-api-docs/docs/browser.md#25-自动处理弹窗和用户环境)。
+   普通开页在完成适用的用户环境初始化后直接创建 Page。需要清理时只关闭本流程接管的 Page。专用 Chrome Profile 的全部 Page 均由本流程接管时，清理时保留最后一页，避免 Chrome 退出。异常中断时保留正在操作的 Page，方便排查。枚举条件见 [Browser API](xbot-api-docs/docs/browser.md) 的 `get_all()`。
    **业务事实数据**默认优先从网络响应获取；用户明确指定通过 XPath 提取时，按指定方式执行，不重复确认。仅提供 XPath 作为线索而未指定取数方式时，按任务和已有依据选择；存在无法自主判断且会实质影响结果的分歧时再询问。登录状态、当前店铺身份、按钮状态等**页面状态**可直接通过已确认的 DOM / XPath 读取。详情见 `references/rpa-practices/references/web.md`。
    网页 RPA 开发使用已确认的定位依据，缺少时按需探测，禁止猜测 XPath。按 [网页探测指南](references/web-workflow-extraction/guide.md) 复用证据、处理阻塞并完成静态验收，遵守用户对只读、改动和浏览器使用的限制。
 5. 影刀日志使用 `from xbot.app import logging`；动态内容使用完整 f-string，异常堆栈使用 `traceback.format_exc()`。业务日志默认采用简洁的中文上下文格式，记录业务对象、动作和必要结果；示例见 `references/rpa-practices/references/logging.md`。
