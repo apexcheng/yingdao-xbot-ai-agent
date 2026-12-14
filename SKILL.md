@@ -56,7 +56,7 @@ ShadowBot CLI 只用于影刀自身运行和生命周期操作。除非用户明
    普通开页在完成适用的用户环境初始化后直接创建 Page。需要清理时只关闭本流程接管的 Page。专用 Chrome Profile 的全部 Page 均由本流程接管时，清理时保留最后一页，避免 Chrome 退出。异常中断时保留正在操作的 Page，方便排查。枚举条件见 [Browser API](xbot-api-docs/docs/browser.md) 的 `get_all()`。
    **业务事实数据**默认优先从网络响应获取；用户明确指定通过 XPath 提取时，按指定方式执行，不重复确认。仅提供 XPath 作为线索而未指定取数方式时，按任务和已有依据选择；存在无法自主判断且会实质影响结果的分歧时再询问。登录状态、当前店铺身份、按钮状态等**页面状态**可直接通过已确认的 DOM / XPath 读取。详情见 `references/rpa-practices/references/web.md`。
    网页 RPA 开发使用已确认的定位依据，缺少时按需探测，禁止猜测 XPath。按 [网页探测指南](references/web-workflow-extraction/guide.md) 复用证据、处理阻塞并完成静态验收，遵守用户对只读、改动和浏览器使用的限制。
-5. 影刀日志使用 `from xbot.app import logging`；动态内容使用完整 f-string，异常堆栈使用 `traceback.format_exc()`。业务日志默认采用简洁的中文上下文格式，记录业务对象、动作和必要结果；示例见 `references/rpa-practices/references/logging.md`。
+5. 影刀日志使用 `from xbot.app import logging`；动态内容使用完整 f-string，异常堆栈使用 `traceback.format_exc()`。业务日志默认采用简洁的中文上下文格式，记录业务对象、动作和必要结果。日志级别和本轮结果汇总须遵守[日志约定](references/rpa-practices/references/logging.md#日志级别与本轮结果)，只如实记录，不改变业务规则。
    **已配置执行结果通知的 RPA 必须具备运维追溯价值**：多业务对象逐对象说明成功、正常跳过、异常或未执行的真实状态、实际成果与未完成原因；已成功的部分不得因后续失败而被抹除。通知内容和状态口径统一按 `references/rpa-practices/references/dingtalk.md` 执行，不强制原本没有通知需求的项目新增钉钉通知。
 6. **严格禁止 Agent 直接修改 `selectorsV2.xml`**：不得创建、编辑、格式化、覆盖或补丁修改该文件。需要增删或调整元素库时，Agent 只能提示用户自行通过影刀编辑器修改，不得代替用户修改文件；业务代码只读取并使用项目中已有的元素库名称。
 7. 需要操作影刀 Studio 编辑器或 ShadowBot CLI 时，先读取 `references/xbot-tools/guide.md`；命令参数以本机帮助为准。
