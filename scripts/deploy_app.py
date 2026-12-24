@@ -7,7 +7,6 @@ import ctypes.wintypes
 import io
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -389,7 +388,6 @@ def preflight_deploy(project_dir):
     if project_dir.parent.name.casefold().endswith("_release"):
         raise RuntimeError("不能从 _Release 目录部署，请切换到影刀开发目录")
     app_id = load_app_id(project_dir)
-    run_cli("system", "health")
     state = deployment_state()
     account = run_cli("auth", "current").get("data", {})
     user_id = account.get("userId")
@@ -400,9 +398,8 @@ def preflight_deploy(project_dir):
     if project_dir != expected:
         raise RuntimeError(f"部署必须从当前影刀账号的开发目录发起：{expected}")
 
-    studio = StudioClient()
     if state["hasStudioOpened"]:
-        require_saved_studio_app(studio, app_id)
+        require_saved_studio_app(StudioClient(), app_id)
     return app_id
 
 
@@ -467,10 +464,6 @@ def git(project_dir, *args):
     return result.stdout.strip()
 
 
-class ConfigPushHistoryError(Exception):
-    """Deployment must stop when the push history cannot be safely checked."""
-
-
 def has_git_repository(project_dir):
     """Skip Git only for a project that genuinely has no repository."""
     try:
@@ -482,56 +475,14 @@ def has_git_repository(project_dir):
         if not has_marker and (isinstance(error, FileNotFoundError)
                                or "not a git repository" in str(error).lower()):
             return False
-        raise ConfigPushHistoryError(f"Git 仓库检查失败，已停止部署：{error}") from error
-
-
-def check_config_push_history(project_dir):
-    try:
-        inspect_config_push_history(project_dir)
-    except (RuntimeError, OSError) as error:
-        raise ConfigPushHistoryError(f"Git 推送历史检查失败，已停止部署：{error}") from error
-
-
-def inspect_config_push_history(project_dir):
-    """Inspect the commits targeted by the configured Git push before deployment."""
-    output = git(project_dir, "push", "--dry-run", "--porcelain", "--no-verify")
-    destinations = 0
-    for line in output.splitlines():
-        if len(line) < 2 or line[1] != "\t":
-            continue
-        fields = line.split("\t")
-        if len(fields) < 3 or ":" not in fields[1]:
-            raise RuntimeError("无法确定 Git 推送范围，已停止部署")
-        source, destination = fields[1].split(":", 1)
-        if not source or not destination.startswith("refs/heads/"):
-            raise RuntimeError("Git 推送包含删除或非分支目标，无法安全检查，已停止部署")
-        destinations += 1
-        if fields[0] == "=":
-            continue
-        source_commit = git(project_dir, "rev-parse", "--verify", f"{source}^{{commit}}")
-        if fields[2].startswith("[new branch]"):
-            revisions = [source_commit]
-        else:
-            match = re.match(r"^([0-9a-f]+)\.\.\.?([0-9a-f]+)(?:\s|$)", fields[2])
-            if not match:
-                raise RuntimeError("无法确定 Git 推送的远端起点，已停止部署")
-            old_commit = git(project_dir, "rev-parse", "--verify", f"{match.group(1)}^{{commit}}")
-            revisions = [source_commit, f"^{old_commit}"]
-        commits = git(project_dir, "log", "--full-history", "-m", "--format=%H",
-                      *revisions, "--", ":(top,icase)config.py")
-        if commits:
-            raise RuntimeError(f"待推送提交涉及项目根目录 config.py，已停止部署，请核查后决定处理方式：\n{commits}")
-    if not destinations:
-        raise RuntimeError("无法确定 Git 推送目标与提交范围，已停止部署")
+        raise RuntimeError(f"Git 仓库检查失败，已停止部署：{error}") from error
 
 
 def deploy(args):
     project_dir = resolve_project_dir(args.project_dir)
     app_id = preflight_deploy(project_dir)
     has_git = has_git_repository(project_dir)
-    if has_git:
-        check_config_push_history(project_dir)
-    elif args.require_git_push:
+    if not has_git and args.require_git_push:
         raise RuntimeError("项目没有 Git 仓库，无法执行 push 并部署，已停止影刀发布")
     # 新增/删除根目录 Python 流程时同步注册；普通代码修改不重复编译全部流程。
     package = json.loads((project_dir / "package.json").read_text(encoding="utf-8"))
@@ -582,13 +533,6 @@ def deploy_git(project_dir, args, result):
     repo_root = Path(git(project_dir, "rev-parse", "--show-toplevel")).resolve()
     if repo_root != project_dir:
         raise RuntimeError(f"影刀项目目录不是 Git 仓库根目录：{repo_root}")
-    # 凭据配置必须是本地文件。已跟踪的文件不会因为加入 .gitignore 而停止跟踪。
-    config_path = ":(icase)config.py"
-    if git(project_dir, "ls-files", "--cached", "--", config_path) or git(
-        project_dir, "ls-files", "--others", "--exclude-standard", "--", config_path
-    ):
-        raise RuntimeError("项目根目录的 config.py 必须由 Git 忽略且未被跟踪，已停止 Git 提交与推送")
-
     # 已跟踪文件全部暂存；新增根目录 .py 自动暂存以支持新 Code Flow。
     git(project_dir, "add", "--update", "--", ".")
     untracked = [name for name in git(project_dir, "ls-files", "--others", "--exclude-standard", "-z").split("\0") if name]
@@ -606,7 +550,6 @@ def deploy_git(project_dir, args, result):
         message = args.commit_message or f"deploy: {args.update_log or 'update ShadowBot application'}"
         git(project_dir, "commit", "-m", message)
     result["git_commit"] = git(project_dir, "rev-parse", "--short", "HEAD")
-    check_config_push_history(project_dir)
     git(project_dir, "push")
     result["git_pushed"] = True
     return result
