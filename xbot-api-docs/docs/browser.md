@@ -6,7 +6,7 @@
 > 重点：把 `xbot.web` 常用方法、参数、默认值、可选值写清楚。
 > 规则：字符串参数必须按文档中的值原样传入，例如 `mode="chrome"`。
 
-网页实现路线及 HTTP 例外统一遵守[项目开发规则](../../SKILL.md)：默认使用 `xbot.web` 和浏览器对象能力；用户明确要求接口方式，或项目已有稳定接口实现时，沿用对应路线。
+网页实现路线及 HTTP 例外见[网页实践](../../references/rpa-practices/references/web.md)。
 
 ---
 
@@ -152,7 +152,7 @@ browser.close(ignore_beforeunload=False)
 web.close_all(mode="chrome", task_kill=False, ignore_beforeunload=False)
 ```
 
-网页关闭及异常收尾统一遵守[项目开发规则](../../SKILL.md)；关闭范围仍须符合本页的页面所有权和 Profile 边界。
+关闭范围遵循[Page 与下载操作](../../references/rpa-practices/references/web.md#page-与下载操作)的页面归属和 Profile 边界。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -221,7 +221,7 @@ browser.wait_load_completed(timeout=20)
 
 ### Page 加载后的统一等待
 
-`wait_load_completed()` 只用于等待 Page 加载完成，不包含额外的 JS 初始化等待；新建、跳转、刷新后的固定等待约定统一查 [影刀开发规则](../../SKILL.md#xbot-与知识库)，本 API 文档不重复维护秒数。
+`wait_load_completed()` 只等待 Page 加载完成，不包含额外的 JS 初始化等待。新建、跳转、刷新后的等待约定见[Page 与下载操作](../../references/rpa-practices/references/web.md#page-与下载操作)。
 
 页面加载完成不代表异步业务数据、按钮或导出任务已就绪；仍需根据实际业务状态等待，不对每次普通点击无条件叠加固定等待。
 
@@ -786,7 +786,7 @@ result = browser.http_request(
 )
 ```
 
-`stop_monitor_network()` 和 `stop_load()` 的异常收尾方式遵守[项目开发规则](../../SKILL.md)。
+`stop_monitor_network()` 和 `stop_load()` 的异常处理见[异常收尾](../../references/code-quality/references/coding-style.md#6-异常收尾与日志)。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|

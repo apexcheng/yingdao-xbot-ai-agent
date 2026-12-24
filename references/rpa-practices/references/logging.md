@@ -2,6 +2,8 @@
 
 ## 适用范围与格式
 
+影刀业务日志使用 `from xbot.app import logging`，动态内容写成完整 f-string，异常堆栈用 `traceback.format_exc()`。
+
 影刀编码版的业务过程日志默认采用 **业务上下文 + 自然语言动作 + 必要事实**，方便直接判断程序做了什么、成功没有、失败在哪里。
 
 ```text

@@ -14,7 +14,7 @@
 
 ---
 
-新增影刀 Excel / WPS 操作默认优先使用 `xbot.excel`。涉及公式刷新、界面交互、宏、格式或文件占用时，不为了图快改用其他后台读写库；项目已有稳定实现路线时遵守[项目开发规则](../../SKILL.md)。真实 Office / WPS 行为需要对应环境运行证据，静态检查不能代替。
+影刀 Excel / WPS 实现方式及存量项目处理见[表格操作](../../references/spreadsheet-operations/guide.md)。涉及公式刷新、界面交互、宏、格式或文件占用时，不为了图快改用其他后台读写库。真实 Office / WPS 行为需要对应环境运行证据，静态检查不能代替。
 
 ## 2. 参数取值
 
@@ -230,7 +230,7 @@ file_path = workbook.get_full_name()
 | `is_closed()` | 无 | 判断工作簿对象是否已关闭 |
 | `set_saved(True)` | `True` / `False` | 标记保存状态；常用于不保存关闭 |
 
-工作簿关闭及异常收尾统一遵守[项目开发规则](../../SKILL.md)。以下为读取后关闭工作簿的非执行调用说明：
+工作簿关闭见[多 Sheet 更新与收尾](../../references/spreadsheet-operations/guide.md#多-sheet-更新与收尾)。以下为读取后关闭工作簿的非执行调用说明：
 
 ```text
 非执行调用说明（不可直接运行）：

@@ -259,7 +259,7 @@ def get_window(name, timeout):
 
 关闭窗口、判断激活状态、等待激活、等待关闭。
 
-窗口关闭及异常收尾统一遵守[项目开发规则](../../SKILL.md)。
+窗口关闭时的异常处理见[异常收尾](../../references/code-quality/references/coding-style.md#6-异常收尾与日志)。
 
 ### 6.6 `find()` / `find_all()` / `wait_appear()` / `wait_disappear()`
 
