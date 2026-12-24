@@ -2,7 +2,7 @@
 
 Check existing-project implementation consistency, simplify recent code changes without altering behavior, or review changes for bugs and regressions. Choose the relevant section by task; review-only requests must not modify files.
 
-先读取全局影刀开发规则，只进入当前任务涉及的部分：比较已有实现时用「代码一致性」，用户要求精简时用「代码简化」，要求审查时用「代码审查」。需要过程式主流程、变量内联、函数边界或异常收尾等标准时，按需读取 [编码标准](references/coding-style.md)；新增或调整网页操作流程时，按全局影刀开发规则要求在编码前读取其中的「变量与内联」一节。普通明确小改无需全量加载。
+按[共享规则](../../SKILL.md#开始任务)选读。比较已有实现时用「代码一致性」，用户要求精简时用「代码简化」，要求审查时用「代码审查」。需要过程式主流程、变量内联、函数边界或异常收尾等标准时，按需读取 [编码标准](references/coding-style.md)；新增或调整网页操作流程时，按全局影刀开发规则要求在编码前读取其中的「变量与内联」一节。
 
 ## 代码一致性
 
@@ -23,7 +23,7 @@ Check existing-project implementation consistency, simplify recent code changes 
 
 除非用户明确要求扩大范围，否则不要因为发现旧代码也能优化，就继续整理整个文件、模块或项目。
 
-简化前先读取全局影刀开发规则。涉及项目已有实现方式时，同时按 `本专题的「代码一致性」部分` 检查附近和同类代码，不用通用“最佳实践”覆盖项目已经形成的合理约定。
+涉及项目已有实现方式时，同时按 `本专题的「代码一致性」部分` 检查附近和同类代码，不用通用“最佳实践”覆盖项目已经形成的合理约定。
 
 ### 简化目标
 
@@ -91,7 +91,7 @@ Check existing-project implementation consistency, simplify recent code changes 
 
 默认从当前 `git diff` 和本次会话实际修改范围开始；用户指定文件、提交或模块时按用户范围审查。
 
-先读取全局影刀开发规则、适用于目标文件的维护说明、正式 PRD / 规范和必要的项目上下文。涉及同类实现是否一致时，按 `本专题的「代码一致性」部分` 比较当前项目先例。
+按审查范围核对适用的维护说明、PRD 和项目上下文。涉及同类实现是否一致时，按 `本专题的「代码一致性」部分` 比较当前项目先例。
 
 不要把本次改动之外的历史问题混入结果。发现无关旧问题可以忽略；只有它被本次改动直接放大或触发时才报告。
 
