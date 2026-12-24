@@ -17,6 +17,7 @@
 - **确认路径里缺脚本**：从本 Skill 的 scripts/shadowbot-file-run.py 补放同一份文件，核对哈希，再调用。网络、登录或 Python 错误不是缺文件，不覆盖已有脚本。
 - **断线、超时或没确认启动**：停止触发，按[异常处理](../guide.md#run-and-inspect-tasks)保留脱敏错误。无任务 ID 时只用原请求号只读回查，不生成新号：
 
+      $py = "$env:ProgramFiles\ShadowBot\shadowbot-6.4.14\python310\python.exe"
       & $py "$env:LOCALAPPDATA\ShadowBot\rpa-file-launch\shadowbot-file-run.py" "同一应用全名" --request-id <原请求UUID> --check-only
 
   回查仅查原请求对应的任务，不写回执、不清理。未取得请求号、无回执或未查到任务都不补发。发现清理错误时仅处理该请求的残留，不重触发。
