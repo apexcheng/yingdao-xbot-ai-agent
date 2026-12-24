@@ -23,17 +23,18 @@ Do not pin commands to versioned directories such as `shadowbot-6.x.x`; ShadowBo
 
 ### Find ShadowBot apps/projects
 
-已有可信项目路径或 App ID 时直接使用。需要发现时用 `console app` 搜索（自主开发应用为 `--app-type developed`，订阅应用为 `subscribed`）；以返回的 `appId` 为准，多条匹配时核对元数据，再根据当前子命令帮助查看详情或定位项目目录。
+已核实的项目路径直接复用。只有首次定位源码或身份存疑时核对账号和目录，部署由脚本自行核验。
 
-定位本机自主开发应用的源码时，用 `auth current` 获取当前 `userId`，查找 `%LOCALAPPDATA%\ShadowBot\users\<userId>\apps\<appId>\xbot_robot`。读取该目录的 `package.json`，确认 `uuid` 与目标 `appId` 一致后再使用。此步骤适用于已有应用及刚创建的应用。搜索和详情命令见独立 `shadowbot-cli` 的「Find ShadowBot apps/projects」。
+- 已知 App ID 就跳过搜索。否则用 `console app` 搜索（自主开发 `developed`，订阅 `subscribed`），多条匹配按元数据区分。搜索和详情见同级 `shadowbot-cli` 的「Find ShadowBot apps/projects」。
+- 定位已有或新建自主开发应用时，用 `auth current` 的 `userId` 找到 `%LOCALAPPDATA%\ShadowBot\users\<userId>\apps\<appId>\xbot_robot`，核对 `package.json` 的 `uuid` 与目标 App ID 一致。
 
 ### Run and inspect tasks
 
 **本次请求或仍有效、适用于本次任务的长期授权允许时，才启动应用或任务。** 修复后需要实跑时，先确认目标应用、输入及重复打款、改库存、重复写入等风险。可以安全重跑就立即调用脚本，不等定时。机器忙时不并跑、不打断其他任务。只读检查或用户明确要求暂不运行时不启动。
 
-正式运行机按应用名补跑走[运行机文件触发](references/file-trigger-run.md)。已有任务 ID 时按合理间隔跟进日志与实际业务结果，受理或进程结束不能单独证明成功。其他已授权的 CLI 启动场景用 `console task run`，默认同步，仅在明确需要时用 `--async`。查历史和日志见[专项日志查证](../rpa-practices/references/incident-log-investigation.md)。单项状态与停止分别查 `console task status -h` 和 `console task stop -h`。
+正式运行机按应用全名[文件触发](references/file-trigger-run.md)。已有任务 ID 直接[跟进同轮日志](../rpa-practices/references/incident-log-investigation.md#在运行机只读查任务)及实际业务结果，受理或进程结束不能单独证明成功。其他已授权的 CLI 启动场景用 `console task run`，默认同步，仅在明确需要时用 `--async`。单项状态与停止分别查 `console task status -h` 和 `console task stop -h`。
 
-**CLI 触发失败、被拒或结果不明时**，立即停止触发，保留原始错误。只读核对是否创建任务、运行状态及原因。确认未创建写「任务未启动」，结果不明写「启动未确认」。继续已授权的排查、修复、静态验证和独立事项。
+**CLI 触发失败、被拒或结果不明时**，立即停止触发，保留可核实的脱敏错误信息。只读核对是否创建任务、运行状态及原因。确认未创建写「任务未启动」，结果不明写「启动未确认」。继续已授权的排查、修复、静态验证和独立事项。
 
 不得原样重试、改用 GUI、Studio 按钮、直接运行代码或其他接口绕过 CLI，也不得为重试擅自关闭编辑器、切换模式或解除占用。仅在用户另行明确授权每日 API 额度回退且满足 `shadowbot-cli` 全部条件时，才适用该例外。明确禁止 GUI 时无例外。
 
@@ -69,15 +70,32 @@ Console-only operations can return `not_supported` in Assistant mode. Check `sys
 
 ## 应用开发闭环
 
-仅在有部署授权时执行发布流程。普通开发不自行启动 Studio、登记 Flow、同步或发布。新建应用及模板合并见[最小 base 项目骨架](references/base-project-skeleton.md)。
+| 要求 | 执行 |
+| --- | --- |
+| 仅 Push | 有改动才提交并推送，完成即停，不部署。 |
+| 部署 | 在真实开发目录调用一次下方脚本。有仓库则尝试提交和 Push，无仓库跳过 Git，提交或推送失败仍发布。 |
+| Push 并部署 | 同一命令加 `--require-git-push`，无仓库或 Git 失败就停止发布。 |
 
-1. 单独要求 **“push”** 时，有改动才用清晰说明提交并推送，至此结束。用户说 **“部署”** 时，在 PowerShell 中只执行一次 `python "$HOME/.agents/skills/shadowbot-development/scripts/deploy_app.py" --project-dir <项目目录> --commit-message "<提交说明>" --update-log "<发布说明>"`。用户明确说 **“push 并部署”** 时，在同一次调用中加 `--require-git-push`。脚本负责必要的 Code Flow 元数据登记，尝试 Git 提交和 push，再根据第 3 项决定是否进入 Studio 重载、保存、同步、发布及线上版本校验。
-   **部署内容以当前项目工作区的完整代码状态为准。** 用户明确要求部署时，不因存在其他已完成但尚未提交的代码修改而自动 stash、隔离、恢复或拆分部署范围；这些已有修改允许随本次部署一起提交、push、同步和发布。只需避免把明显的临时文件、备份文件等无关新增文件纳入提交。
-2. Code Flow 登记依据项目根目录现有的 `*.py` 文件，排除 `__init__.py` 和 `package.py`，不按 Git 忽略规则过滤。Git 提交包含已有暂存内容、已跟踪文件的改动和未被忽略的新增根目录 `.py`。其它未被忽略的新增文件默认不提交，需在同一次部署命令中通过可重复的 `--add <相对路径>` 明确纳入。`untracked_skipped` 和 `--add` 只描述 Git 部分。`--commit-message` 可指定 Git 提交信息，不传时用发布说明生成。无改动不产生空提交。
-3. 有 Git 仓库时按已有跟踪状态和忽略规则提交，直接执行一次正式 push，不试推、不扫描提交历史或单独检查 `config.py`。无仓库时，单说“部署”跳过 Git（`git_skipped=true`），不初始化仓库。普通提交或推送失败时记录 `git_error` 并继续影刀发布，报告失败原因和已知的本地提交。明确要求“push 并部署”时加 `--require-git-push`，无仓库或 Git 失败即停止发布。仓库状态无法确定时停止。已完成的本地提交及流程登记保留。影刀同步、发布或线上版本校验失败时返回 `status=failed` 和非零退出码，成功返回 `status=success`。Git 与影刀结果分开报告。
-4. 部署仅使用 `deploy_app.py`。变更 Code Flow 或提交 Git 前，脚本调用一次 `system state` 判断开发机任务占用和 Studio 开启状态，并核对登录账号、应用 ID 与开发目录。仅 Studio 已打开时才连接编辑器，检查当前应用和未保存的改动。连接异常时按需诊断，不例行调用 `system health`。`_Release` 和其他副本不能发起部署。发布前重查任务和编辑器状态，重载目标应用、保存编译、同步关闭、发布并核对线上版本 ID。
-5. 以脚本返回的 Git 和发布结果为准，遵循[部署完成判定](../../SKILL.md#验证与同步)。调用前后不手工重复核验脚本已检查的事项。失败、超时或结果不明时只排查未确认环节，不盲目重发。另有实跑授权且确需运行时按[运行与验收](#run-and-inspect-tasks)执行。
-6. 未经发布运行验证，不得假定 Code flow 可以直接作为应用的 `startup`；历史实验和验证边界见 [应用生命周期特殊案例](references/app-lifecycle-cases.md)。整应用复制的已知限制也在该参考文档中。
+```powershell
+python "$HOME/.agents/skills/shadowbot-development/scripts/deploy_app.py" --project-dir . --update-log "发布说明"
+```
+
+改完直接部署且还需语法检查时，在同一次 PowerShell 调用中先执行 `python -m py_compile <本次新增或修改的文件列表>`，紧接 `if (-not $?) { exit 1 }`，通过才运行上面的命令。已验且未变的不重查。
+
+部署以**当前完整工作区**为准，已有改动可一并提交和发布，不自动隔离或还原。Git 自动纳入已暂存、已跟踪的改动和未忽略的新增根目录 `.py`。其他新增文件按需逐个加 `--add <相对路径>`，避免临时文件和备份。提交说明默认取发布说明，需要区分才加 `--commit-message`。
+
+按脚本结果分别报告 Git 和[影刀发布](../../SKILL.md#验证与同步)，不再手查脚本已核实的事项。部署不含运行，另有授权且确需实跑才按[运行与验收](#run-and-inspect-tasks)执行。
+
+### 仅排障时查阅
+
+- 脚本先查任务、账号、应用与开发目录，拒绝 `_Release` 和其他副本。Studio 已开时检查目标及未保存改动。仓库状态不明时停止。
+- 仅部署时自动同步 Code Flow。根目录 `.py`（排除 `__init__.py` 和 `package.py`）与登记集合不同时才同步并编译这些流程，不受 Git 忽略规则影响。`--add` 和 `untracked_skipped` 只涉及 Git。
+- 无改动不做空提交，有仓库正常执行一次正式 Push。`git_skipped` 表示跳过 Git，`git_error` 标明 Git 失败原因，已有提交及流程登记保留。
+- 发布前重查占用与编辑器状态，重载、保存编译、同步关闭、发布并比对线上版本 ID。失败（`status=failed`）、超时或结果不明时，仅查未确认环节，不盲目重发。仅连接异常时按需查 `system health`。
+
+### 新建与复制应用
+
+见[最小骨架](references/base-project-skeleton.md)及[启动与复制案例](references/app-lifecycle-cases.md)。未经发布运行验证，不假定 Code Flow 可直接作为 `startup`。
 
 ## 项目诊断
 

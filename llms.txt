@@ -1,6 +1,6 @@
 # 影刀 xbot AI 知识库导航
 
-本文件是 AI Agent 查找本仓库知识的唯一导航。知识库维护与仓库路由规则见 [AGENTS.md](AGENTS.md)；真实影刀项目的全局开发规则见 [SKILL.md](SKILL.md)；API 参数、返回值和示例以对应 API 页面为准。
+已知位置直达正文，找不到时用本索引。维护本库见 [AGENTS.md](AGENTS.md)，开发影刀项目见 [SKILL.md](SKILL.md)。API 参数、返回值和示例以对应 API 页面为准。
 
 ## 查找顺序
 
@@ -24,7 +24,7 @@
 - 网页 RPA 开发前按需复用或探测完整操作步骤及 XPath，衔接编码与静态验收；只读探测遵守用户限制：[web-workflow-extraction](references/web-workflow-extraction/guide.md)
 - Web、WPS、网络响应、HTTP API、多来源及钉钉如何组成完整表格更新流程（源码已冻结在知识库内）：[抖音经营报表真实案例](reference-projects/douyin-operating-report/README.md)
 - 跨数据、API、环境或市场指令的通用排错：[rpa-practices / 通用排错](references/rpa-practices/references/troubleshooting.md)
-- 调查某次影刀运行失败，核对任务、日志、版本和录屏：[专项日志查证与现场交付](references/rpa-practices/references/incident-log-investigation.md)
+- 补跑后[按任务 ID 查日志](references/rpa-practices/references/incident-log-investigation.md#在运行机只读查任务)。用户专项查日志、问故障或要求报告时见[专项日志查证与现场交付](references/rpa-practices/references/incident-log-investigation.md)。
 - 项目级真实实现案例索引：[reference-projects](reference-projects/README.md)；其中库存监控 [源码快照](reference-projects/inventory-monitor/README.md) 可参考多店铺 SQLite 状态 / 重试、日志与通知，但不作为现行编码规范。
 - 代码一致性、简化与只读审查：[code-quality](references/code-quality/guide.md)
 - 影刀 CLI、应用创建与发布：[xbot-tools](references/xbot-tools/guide.md)

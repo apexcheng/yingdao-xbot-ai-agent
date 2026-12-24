@@ -103,7 +103,7 @@ Studio 按 `<活动代码>.<流程名>` 建 flow 字典，`package.json` 的 `fl
 4. 最后做 Sigstore 只读校验；`before=True` 则无需重签。
 5. 重新打开 Studio 验证日志中不再出现 `Failed to load app`。
 
-预防：新增项目根目录 `.py` 前，先确认文件名去扩展名后不与 `package.json` 中任何已有 flow 的 `name` 重复；不要新建 `init.py` 这类与既有 Visual flow 名相同的文件。
+新增根目录文件的命名要求见[代码实现](../../../SKILL.md#代码实现)。
 
 ### 5. 自带 Python 文件误登记为 Code Flow
 

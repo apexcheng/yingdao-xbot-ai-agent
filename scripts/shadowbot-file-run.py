@@ -16,9 +16,36 @@ CODES = {"app_resolved": 0, "started": 0, "completed": 0, "robot_busy": 2, "laun
          "start_unconfirmed": 3, "accepted_not_started": 3, "no_request_record": 3, "task_not_successful": 4}
 
 
+def cli_failure(args, result, reply):
+    """Report the operation and a bounded reason, never arguments or raw CLI output."""
+    operation = " ".join(args).split(" --", 1)[0]
+    error = reply.get("error") or reply
+    code = error.get("code") if isinstance(error, dict) else error
+    reasons = {
+        "not_supported": "当前模式不支持该操作",
+        "not_logged_in": "账号未登录",
+        "unauthorized": "未获授权",
+        "permission_denied": "权限不足",
+        "robot_busy": "运行机忙",
+        "not_found": "未找到目标",
+        "timeout": "请求超时",
+    }
+    key = str(code).lower()
+    if key in reasons:
+        reason = f"{key} ({reasons[key]})"
+    elif isinstance(code, int):
+        reason = f"错误码 {code}"
+    elif not reply:
+        reason = "未返回有效 JSON"
+    else:
+        reason = "命令被拒绝" if result.returncode else "未确认成功"
+    return RuntimeError(f"ShadowBot CLI {operation}: {reason}，退出码 {result.returncode}")
+
+
 class Launcher:
     def __init__(self, args):
         self.app = str(args.app_id) if args.app_id else None
+        self.app_name = args.app_name.strip()
         self.name = "rpa-file-" + args.request_id.hex
         self.root = Path(os.environ["LOCALAPPDATA"]) / "ShadowBot" / "rpa-file-launch"
         self.folder = self.root / args.request_id.hex
@@ -31,13 +58,19 @@ class Launcher:
 
     def call(self, *args):
         flags = [] if args[:4] == ("console", "trigger", "file", "add") else ["--timeout", "5s"]
-        result = subprocess.run([self.cli, *flags, *args],
-                                capture_output=True, encoding="utf-8", timeout=8)
-        if result.returncode:
-            raise RuntimeError(f"ShadowBot CLI rejected {' '.join(args[:4])}")
-        reply = json.loads(result.stdout)
-        if reply.get("ok") is not True:
-            raise RuntimeError(f"ShadowBot CLI did not confirm {' '.join(args[:4])}")
+        try:
+            result = subprocess.run([self.cli, *flags, *args],
+                                    capture_output=True, encoding="utf-8", timeout=8)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(f"ShadowBot CLI {' '.join(args[:3])} 超时") from None
+        try:
+            reply = json.loads(result.stdout.strip() or (result.stderr if result.returncode else "") or "{}")
+        except json.JSONDecodeError:
+            reply = {}
+        if not isinstance(reply, dict):
+            reply = {}
+        if result.returncode or reply.get("ok") is not True:
+            raise cli_failure(args, result, reply)
         return reply.get("data")
 
     def history(self):
@@ -67,10 +100,7 @@ class Launcher:
                  and t.get("appId") == self.app]
         if len(tasks) > 1:
             raise RuntimeError("Several tasks matched this request")
-        if tasks:
-            self.save(tasks[0]["taskId"])
-            return tasks[0]
-        return None
+        return tasks[0] if tasks else None
 
     @staticmethod
     def task_result(task):
@@ -85,20 +115,41 @@ class Launcher:
             outcome = "task_not_successful"
         return dict(result=outcome, taskId=task["taskId"], taskStatus=status)
 
-    def start(self):
-        if self.check_only and not self.receipt.exists():
+    def lookup(self):
+        """Read the original receipt and its task without creating or cleaning anything."""
+        if not self.receipt.exists():
             return dict(result="no_request_record")
+        old = json.loads(self.receipt.read_text(encoding="utf-8"))
+        app_id = str(UUID(old["appId"]))
+        if self.app and self.app != app_id:
+            return dict(result="request_for_different_app")
+        self.app = app_id
+        task_id = old["taskId"]
+        if task_id:
+            task = self.call("console", "task", "status", "--task-id", task_id)
+            if task.get("taskId") != task_id or task.get("appId", app_id) != app_id:
+                return dict(result="start_unconfirmed")
+        else:
+            task = self.match()
+        if not task:
+            return dict(result="start_unconfirmed")
+        if self.check_only and not task.get("appName"):
+            # Only resolve the application if the task cannot verify its name.
+            resolved = resolve_app(self, self.app_name)
+            if resolved["result"] != "app_resolved":
+                return resolved
+            if self.app != app_id:
+                return dict(result="request_for_different_app")
+        elif task.get("appName") and task["appName"] != self.app_name:
+            return dict(result="request_for_different_app")
+        return self.task_result(task)
+
+    def start(self):
         if self.receipt.exists():
             self.armed = True
-            old = json.loads(self.receipt.read_text(encoding="utf-8"))
-            if old["appId"] != self.app:
-                return dict(result="request_for_different_app")
-            self.owned = True
-            if old["taskId"]:
-                task = self.call("console", "task", "status", "--task-id", old["taskId"])
-            else:
-                task = self.match()
-            return self.task_result(task) if task else dict(result="start_unconfirmed")
+            answer = self.lookup()
+            self.owned = answer["result"] != "request_for_different_app"
+            return answer
         if self.busy():
             return dict(result="robot_busy")
 
@@ -126,6 +177,7 @@ class Launcher:
             try:
                 task = self.match()
                 if task:
+                    self.save(task["taskId"])
                     return self.task_result(task)
             except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError) as exc:
                 lookup_error = str(exc)
@@ -147,6 +199,11 @@ class Launcher:
             self.call("console", "trigger", "delete", "--id", trigger["id"])
 
     def run(self):
+        if self.check_only:
+            try:
+                return self.lookup()
+            except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError) as exc:
+                return dict(result="start_unconfirmed", detail=str(exc))
         errors = []
         try:
             self.root.mkdir(exist_ok=True, parents=True)
@@ -200,7 +257,7 @@ def main():
     parser.add_argument("app_name", help="Exact app name in the local ShadowBot console")
     parser.add_argument("--request-id", type=UUID, help="Reuse this ID when checking the same request")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check-only", action="store_true", help="Never trigger; check an existing request")
+    mode.add_argument("--check-only", action="store_true", help="Read the original request without writing or triggering")
     mode.add_argument("--resolve-only", action="store_true", help="Verify app name without running")
     parser.add_argument("--confirm-seconds", type=int, choices=range(5, 61), default=15,
                         metavar="5..60")
@@ -214,9 +271,12 @@ def main():
     args.app_id = None
     launcher = Launcher(args)
     try:
-        result = resolve_app(launcher, args.app_name.strip())
-        if result["result"] == "app_resolved" and not args.resolve_only:
+        if args.check_only:
             result = launcher.run()
+        else:
+            result = resolve_app(launcher, launcher.app_name)
+            if result["result"] == "app_resolved" and not args.resolve_only:
+                result = launcher.run()
     except Exception as exc:
         result = dict(result="preflight_failed", detail=str(exc))
     print(json.dumps(dict(computer=socket.gethostname(), appName=args.app_name,
