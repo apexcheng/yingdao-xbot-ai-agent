@@ -107,7 +107,7 @@ git clone https://github.com/apexcheng/yingdao-xbot-ai-agent.git "$HOME/.agents/
 
 ## 开发与维护风格
 
-这是一个个人持续维护的实用型知识库，优先保留长期、稳定、能反复帮助真实项目的内容：
+调整共享 Skill 的适用范围、阅读顺序或操作步骤时，参见[维护 Skill 用法](AGENTS.md#维护-skill-用法)。本库优先收录长期稳定、可在多个影刀项目中复用的内容。
 
 - 业务流程优先直接、可读，不追求复杂架构。
 - API 结论需要有当前版本源码、真实调用或可追溯代码作为依据。
@@ -125,7 +125,7 @@ llms.txt                     # AI / LLM 文档索引
 README.md                    # 项目介绍与使用入口
 CONTRIBUTING.md              # 事实证据、内容边界与脱敏规则
 project-template/            # run.py、config.py、.gitignore
-references/                  # 五个按需读取的专题，各自从 guide.md 进入
+references/                  # 五个按需读取的专题，可直达相关章节，guide.md 提供导航
   code-quality/              # 代码规范、简化与审查
   xbot-tools/                # CLI、应用生命周期、诊断、项目骨架
   rpa-practices/             # Web、日志、钉钉、跨轮状态、排错与功能模板
