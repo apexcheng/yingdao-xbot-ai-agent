@@ -42,7 +42,9 @@ Do not pin commands to versioned directories such as `shadowbot-6.x.x`; ShadowBo
 
 仅当前请求或仍有效的授权允许操作 Studio，或已授权部署且发布流程需要时才使用以下命令；不得为普通静态验证自行打开 Studio。这里的 Code Flow 登记不等于编辑 Visual Flow。
 
-ShadowBot 6.3.22 已验证：`studio create` **新建**应用后同步关闭，且不返回 App ID；`studio open` **不带 `--app-id`** 时新建应用并保持 Studio 打开。要打开**已有应用**，在当前 PowerShell 进程设置 `SWITCH_STUDIO_MCP_CLI_SUPPORT=1`，通过 `studio open -h` 确认支持 `--app-id` 后执行 `studio open --app-id <uuid>`。不同版本先以当前 CLI 帮助为准，不要把不带 ID 的 `studio open` 误用为打开已有项目。
+新建应用时复用当前版本已核实的命令。ShadowBot 6.3.22 中，`studio create` 新建后同步关闭且不返回 App ID，`studio open` 不带 `--app-id` 时新建并保持 Studio 打开。
+
+打开**已有应用**时，在当前 PowerShell 进程设置 `SWITCH_STUDIO_MCP_CLI_SUPPORT=1`，通过 `studio open -h` 确认支持 `--app-id` 后执行 `studio open --app-id <uuid>`。不要省略 ID，以免误建应用。
 
 当前使用 `xbot-bash app info` 读取 `app.app_id`，核对它与目标项目 `package.json` 的 `uuid` 一致。若当前打开的是其它应用，停止并提示处理。`studio current get` 可用于读取 Studio 状态；在 6.4.14 上，旧的 `studio app get/reload` 会调用已返回 404 的旧接口。
 
@@ -80,11 +82,11 @@ Console-only operations can return `not_supported` in Assistant mode. Check `sys
 python "$HOME/.agents/skills/shadowbot-development/scripts/deploy_app.py" --project-dir . --update-log "发布说明"
 ```
 
-改完直接部署且还需语法检查时，在同一次 PowerShell 调用中先执行 `python -m py_compile <本次新增或修改的文件列表>`，紧接 `if (-not $?) { exit 1 }`，通过才运行上面的命令。已验且未变的不重查。
+改完直接部署时，如有[需检查语法](../../SKILL.md#验证与同步)的文件，在同一次 PowerShell 调用中先执行 `python -m py_compile <待检查文件列表>`，紧接 `if (-not $?) { exit 1 }`，通过才部署。已验且未变的不重查。
 
 部署以**当前完整工作区**为准，已有改动可一并提交和发布，不自动隔离或还原。Git 自动纳入已暂存、已跟踪的改动和未忽略的新增根目录 `.py`。其他新增文件按需逐个加 `--add <相对路径>`，避免临时文件和备份。提交说明默认取发布说明，需要区分才加 `--commit-message`。
 
-按脚本结果分别报告 Git 和[影刀发布](../../SKILL.md#验证与同步)，不再手查脚本已核实的事项。部署不含运行，另有授权且确需实跑才按[运行与验收](#run-and-inspect-tasks)执行。
+以脚本结果判定[部署是否完成](../../SKILL.md#验证与同步)，不重复手查。Git 与发布都成功时一句话即可。跳过、失败或结果未确认时，分别说清 Git 和发布结果。部署不含运行，另有授权且确需实跑才按[运行与验收](#run-and-inspect-tasks)执行。
 
 ### 仅排障时查阅
 

@@ -16,7 +16,7 @@ config   Code     配置路径
 
 ## 新建应用与项目路径定位
 
-新建应用前先按当前 CLI 帮助核对创建命令；`studio create` 与 `studio open` 的已知差异及打开已有应用的限制，见 [CLI 的 Studio 操作](../guide.md#studio-operations)，不要在这里另存一份版本规则。
+`studio create` 与 `studio open` 的区别及打开已有应用的限制见 [CLI 的 Studio 操作](../guide.md#studio-operations)。
 
 创建后以唯一的临时应用名称按[应用与项目定位步骤](../guide.md#find-shadowbot-appsprojects)查找 App ID，具备对应的本机源码目录后再合并模板。
 
@@ -32,12 +32,6 @@ config   Code     配置路径
 
 模板不预设业务字段，也不创建影刀“运行应用时需要传入的参数”。配置归属、凭据管理及配置变更验收统一遵守 [编码标准的文件职责](../../code-quality/references/coding-style.md#2-文件职责)，不另设配置来源。
 
-## Agent 实现规则
-
-开发约束遵守[项目开发规则](../../../SKILL.md)，不在骨架文档重复规定。
-
 ## 最小验收
 
 按[验证与同步](../../../SKILL.md#验证与同步)检查改动。新增或删除 Code Flow 由[部署脚本](../guide.md#应用开发闭环)同步并核验登记，未部署不自行登记或宣称已接通。新建应用另核对 `startup` 指向 Visual `main`，并从已有流程或用户的 Studio 核对确认调用已接通。
-
-**验收证据分级：** 语法与静态检查只证明代码形式、配置及注册核对结果；使用模拟 Page / 假 API 的离线测试只证明被模拟的逻辑；真实浏览器探测只证明当前网页交互和响应可用，**不能代替影刀 `xbot.web` 实机运行**；Studio / Console 中实际执行成功才可称影刀实机验收通过；发布后实际任务和数据写入经核验，才可称正式运行验收通过。报告必须注明已到达的级别和未验证的级别，不得用较低级别的结果代替较高级别。
